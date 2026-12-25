@@ -28,5 +28,6 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - run: uv venv --python 3.14 .venv
       - run: uv pip install -p .venv pytest-homeassistant-custom-component osmium ruff
+      - run: uv pip install -p .venv habluetooth -c .venv/lib/python3.14/site-packages/homeassistant/package_constraints.txt
       - run: .venv/bin/ruff check . && .venv/bin/ruff format --check .
       - run: .venv/bin/python -m pytest

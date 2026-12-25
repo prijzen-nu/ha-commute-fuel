@@ -85,6 +85,7 @@ map is part of it.
 ```bash
 uv venv --python 3.14 .venv
 uv pip install -p .venv pytest-homeassistant-custom-component osmium ruff
+uv pip install -p .venv habluetooth -c .venv/lib/python3.14/site-packages/homeassistant/package_constraints.txt
 .venv/bin/python -m pytest
 ```
 
