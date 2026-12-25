@@ -104,8 +104,18 @@ def test_names(payload: dict) -> None:
         item("BP Barendrecht", 2.0, providerId="haan", provider="De Haan"),
         item("Akkrum", 2.0, providerId="argos", provider="Argos"),
     ]
+    payload["items"] += [
+        item(name, 2.0, providerId="fuelup", provider="Fuel Up", postcode=code)
+        | {"url": "https://www.fuelup.nl/"}
+        for name, code in (("Beverwijk", "1941 AA"), ("Haarlem", "2011 AA"))
+    ]
     names = {s.name for s in parse(payload, TODAY).stations["euro95"].values()}
-    assert names == {"BP Barendrecht", "Argos Akkrum"}
+    assert names == {
+        "BP Barendrecht",
+        "Argos Akkrum",
+        "Fuel Up Beverwijk",
+        "Fuel Up Haarlem",
+    }
 
 
 @pytest.mark.parametrize("answer", [None, [], {}, {"items": [], "sources": []}])

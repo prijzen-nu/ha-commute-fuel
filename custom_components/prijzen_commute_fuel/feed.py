@@ -10,7 +10,7 @@ from typing import Any
 
 from aiohttp import ClientError, ClientSession, ClientTimeout
 
-from .const import CHAINS, FEED_URL, MAX_PRICE_AGE
+from .const import CHAINS, FEED_URL, MAX_PRICE_AGE, ONE_PAGE_CHAINS, SIGN_CHAINS
 
 _CACHE_TIME = timedelta(minutes=30)
 _HEADERS = {"User-Agent": "PrijzenCommuteFuel (Home Assistant)"}
@@ -41,6 +41,14 @@ class Prices:
     national_average: dict[str, float]
 
 
+def station_id(item: dict[str, Any]) -> str:
+    """Return what a station is known by: its page, which is also the link to it."""
+    url: str = item["url"]
+    if item["providerId"] in ONE_PAGE_CHAINS:
+        return f"{url}#{(item.get('postcode') or '').replace(' ', '')}"
+    return url
+
+
 def _date(value: Any) -> date | None:
     try:
         return date.fromisoformat(value[:10])
@@ -63,7 +71,7 @@ def parse(payload: Any, today: date) -> Prices:
     for item in items:
         try:
             fuel, price = item["fuel"], float(item["perLitre"])
-            kind, chain, url = item["kind"], item["providerId"], item["url"]
+            kind, chain, key = item["kind"], item["providerId"], station_id(item)
         except KeyError, TypeError, ValueError:
             continue
         if not 0.3 < price < 5:
@@ -78,14 +86,13 @@ def parse(payload: Any, today: date) -> Prices:
         if day is not None and today - day > MAX_PRICE_AGE:
             continue
         name, provider = item.get("station") or "", item.get("provider") or chain
-        # De Haan runs bp, Esso and Shell stations, known by those names.
-        if chain != "haan" and provider.lower() not in name.lower():
+        if chain not in SIGN_CHAINS and provider.lower() not in name.lower():
             name = f"{provider} {name}".strip()
         by_station = stations.setdefault(fuel, {})
-        known = by_station.get(url)
+        known = by_station.get(key)
         if known is None or price < known.price:
-            by_station[url] = StationPrice(
-                url, name, provider, item.get("place"), item.get("postcode"), price, day
+            by_station[key] = StationPrice(
+                key, name, provider, item.get("place"), item.get("postcode"), price, day
             )
     if not stations:
         raise FeedError("no pump prices in the answer")

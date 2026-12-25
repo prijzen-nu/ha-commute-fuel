@@ -27,4 +27,4 @@ def test_islands_and_motorways(roads: RoadNetwork) -> None:
     """Texel is reached by ferry, and stations along a motorway are on the map."""
     roads.commute((53.054, 4.798), (52.638, 4.744), True)
     assert "https://tankstation.nl/tankstation/bp-bornheim/" in roads.stations
-    assert len(roads.stations) > 800
+    assert len(roads.stations) > 1000

@@ -25,10 +25,11 @@ Both savings already have the fuel burnt on the detour taken off.
 
 ## Which stations
 
-The stations of **Tango**, **TinQ**, **Argos** and **De Haan** (which also runs some bp,
-Esso and Shell stations) with a price on Prijzen.nu, more than 800. Most other chains do
-not publish a price per station, so a cheaper station of another chain can be missing.
-Prices are read once a day, and most move by about a cent before the next reading. The
+The stations with a price on Prijzen.nu, more than 1,100: **Tango**, **TinQ**, **Argos**,
+**Fieten Olie**, **De Haan** and **Van Staveren** (which also run some bp, Esso and Shell
+stations), **SuperTank** and **Fuel Up**. Most other chains do not publish a price per
+station, so a cheaper station of another chain can be missing.
+Prices are read a few times a day, and most move by about a cent from day to day. The
 station's attributes show the date of its price. A difference under 1 cent per litre is
 never a reason to send you on a detour, and the price at the pump counts.
 
@@ -89,6 +90,9 @@ To refresh the road map and the stations, download the Netherlands from
 .venv/bin/python tools/build_network.py netherlands-latest.osm.pbf
 ```
 
+Without a file name it only adds new stations to the existing road map, placed by their
+postcode. That is a little less exact, and leaves out new stations along motorways.
+
 ## Licence
 
 The code is under the [MIT licence](LICENSE). The road map is © OpenStreetMap
@@ -108,9 +112,9 @@ en je ziet welk tankstation de beste keuze is en wat de omweg oplevert.
   berekend. Prijzen.nu krijgt alleen de vraag om de algemene prijslijst, voor iedereen
   hetzelfde. Typ je een adres in het zoekveld van de kaart, dan zoekt Home Assistant
   dat op bij OpenStreetMap; de spelden slepen kan ook.
-- **Tankstations:** Tango, TinQ, Argos en De Haan (ook enkele stations van bp, Esso en
-  Shell), samen ruim 800. De meeste andere ketens
-  publiceren geen prijs per station. De prijzen worden één keer per dag gelezen; de prijs
+- **Tankstations:** Tango, TinQ, Argos, Fieten Olie, De Haan en Van Staveren (ook enkele
+  stations van bp, Esso en Shell), SuperTank en Fuel Up, samen ruim 1100. De meeste andere ketens
+  publiceren geen prijs per station. De prijzen worden een paar keer per dag gelezen; de prijs
   aan de pomp geldt.
 
 De prijzen komen van [Prijzen.nu](https://www.prijzen.nu/brandstofprijzen).

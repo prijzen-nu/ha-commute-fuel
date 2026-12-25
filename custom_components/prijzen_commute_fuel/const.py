@@ -25,9 +25,15 @@ ATTRIBUTION = "Prices: Prijzen.nu. National average: CBS (CC BY 4.0). Road data 
 
 # The chains whose pump prices are used. To add one: put its Prijzen.nu source id
 # here and rebuild the road data, so its stations get a place on the map.
-CHAINS = frozenset({"argos", "haan", "tango", "tinq"})
+CHAINS = frozenset(
+    {"argos", "fieten", "fuelup", "haan", "staveren", "supertank", "tango", "tinq"}
+)
+# These run stations of several brands, known by the name on the sign.
+SIGN_CHAINS = frozenset({"haan", "staveren"})
+# All stations of these chains are on one page, so their address isn't unique.
+ONE_PAGE_CHAINS = frozenset({"fuelup"})
 
-# Prijzen.nu refreshes its prices once a day.
+# Prijzen.nu refreshes its prices a few times a day.
 UPDATE_INTERVAL = timedelta(hours=4)
 # A price older than this is left out.
 MAX_PRICE_AGE = timedelta(days=14)
@@ -37,7 +43,7 @@ ON_ROUTE_SECONDS = 120
 # A detour may take this many seconds per kilometre you are willing to drive extra
 # (20 km/h): a way that is hardly longer but much slower is a detour as well.
 DETOUR_SECONDS_PER_KM = 180
-# Prices are read once a day and most move by about a cent in between, so a smaller
+# Prices are read a few times a day and most move by about a cent from day to day, so a smaller
 # difference per litre is no reason to detour.
 PRICE_MARGIN = 0.01
 

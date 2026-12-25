@@ -2,6 +2,8 @@
 
     uv run --with osmium tools/build_network.py netherlands-latest.osm.pbf
 
+Without an extract it only adds new stations to the file that is there, by postcode.
+
 Reads an OpenStreetMap extract (Geofabrik), the station list from Prijzen.nu, and
 the location of each station's postcode from PDOK (Kadaster, open data). It keeps the
 roads from motorway down to tertiary, plus the small roads between a station and those,
@@ -32,7 +34,9 @@ from custom_components.prijzen_commute_fuel.const import (
     CHAINS,
     FEED_URL,
     ROADS_FILE,
+    SIGN_CHAINS,
 )
+from custom_components.prijzen_commute_fuel.feed import station_id
 from custom_components.prijzen_commute_fuel.network import (
     RoadNetwork,
     distance,
@@ -73,6 +77,8 @@ ROUGH_METRES = 2500
 FERRY_SPEED = 12 / 3.6
 FERRY_WAIT = 300
 QUAY_SPEED = 30 / 3.6
+# A station placed by its postcode is at most this far from a road.
+POSTCODE_METRES = 600
 # Small roads this close to a station are read.
 LOCAL_METRES = 1500
 # Pieces of road are joined up to this length, so there is always a node near home.
@@ -113,13 +119,13 @@ def read_stations(cache: Path) -> dict[str, dict[str, Any]]:
             and not item.get("country")
             and item.get("postcode")
         ):
-            stations[item["url"]] = {
-                # What the pump may be called on the map: the chain, or for De Haan
-                # the brand its name starts with ("BP Barendrecht").
+            stations[station_id(item)] = {
+                # What the pump may be called on the map: the chain, or the
+                # brand on the sign that its name starts with ("BP Barendrecht").
                 "brands": sorted(
                     {item["providerId"], (item["station"] or "").split(" ")[0].lower()}
                     - {""}
-                    if item["providerId"] == "haan"
+                    if item["providerId"] in SIGN_CHAINS
                     else {item["providerId"]}
                 ),
                 "words": (item["station"] or "").lower().split(),
@@ -530,16 +536,82 @@ def build(source: Path, stations: dict[str, dict[str, Any]], day: str) -> RoadNe
     )
 
 
+def add_stations(network: RoadNetwork, stations: dict[str, dict[str, Any]]) -> None:
+    """Put new stations on an existing network by their postcode.
+
+    Less exact than a build, but it needs no extract: against stations whose place
+    is known, the detour differs 0.14 km (median). Stations along a motorway wait
+    for a build, as their postcode doesn't tell which side they are on.
+    """
+    taken = {station["node"] for station in network.stations.values()}
+    cells: dict[tuple[int, int], list[int]] = defaultdict(list)
+    spots = [
+        (lat / 1e5, lon / 1e5)
+        for lat, lon in zip(network.lats, network.lons, strict=True)
+    ]
+    for node, (lat, lon) in enumerate(spots):
+        if node not in taken:
+            cells[int(lat * 100), int(lon * 60)].append(node)
+    added = 0
+    for url, station in stations.items():
+        if url in network.stations:
+            continue
+        if station["rough"]:
+            print("no exact postcode:", url)
+            continue
+        place = station["place"]
+        y, x = int(place[0] * 100), int(place[1] * 60)
+        near = sorted(
+            (distance(*place, *spots[node]), node)
+            for dy in (-1, 0, 1)
+            for dx in (-1, 0, 1)
+            for node in cells.get((y + dy, x + dx), ())
+        )
+        quiet = [
+            (metres, node)
+            for metres, node in near
+            if network.snappable[node] and metres <= POSTCODE_METRES
+        ][:3]
+        if not quiet or not network.snappable[near[0][1]]:
+            print("along a motorway, or no road near:", url)
+            continue
+        new = len(network.lats)
+        network.lats.append(round(place[0] * 1e5))
+        network.lons.append(round(place[1] * 1e5))
+        network.snappable.append(0)
+        for metres, node in quiet:
+            length = metres * 1.3
+            for a, b in ((new, node), (node, new)):
+                row = (a, b, round(length), max(1, round(length / QUAY_SPEED * 10)))
+                for column, value in zip(network.edges, row, strict=True):
+                    column.append(value)
+        network.stations[url] = {
+            "node": new,
+            "lat": round(place[0], 5),
+            "lon": round(place[1], 5),
+            "by_postcode": True,
+        }
+        added += 1
+    print(f"{added} stations added, {len(network.stations)} in total")
+
+
 def main() -> None:
     """Run the build."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("extract", type=Path)
+    parser.add_argument(
+        "extract", type=Path, nargs="?", help="leave out to only add new stations"
+    )
     parser.add_argument("--output", type=Path, default=ROADS_FILE)
     parser.add_argument("--cache", type=Path, default=Path(".build/postcodes.json"))
     args = parser.parse_args()
     args.cache.parent.mkdir(parents=True, exist_ok=True)
     stations = read_stations(args.cache)
     print(f"{len(stations)} stations with a location")
+    if args.extract is None:
+        network = RoadNetwork.load(args.output)
+        add_stations(network, stations)
+        network.save(args.output)
+        return
     day = date.fromtimestamp(args.extract.stat().st_mtime).isoformat()
     started = datetime.now(UTC)
     build(args.extract, stations, day).save(args.output)

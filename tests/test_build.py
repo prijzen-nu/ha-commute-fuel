@@ -4,9 +4,13 @@ from pathlib import Path
 
 import pytest
 
+from custom_components.prijzen_commute_fuel.network import RoadNetwork
+
+from .conftest import HOME, WORK
+
 pytest.importorskip("osmium")
 
-from tools.build_network import build
+from tools.build_network import add_stations, build
 
 # A main road (1-5) with a bend (2), a station yard (10-12) between 3 and the pump,
 # a private road that would be shorter, and a loose main road nobody can reach.
@@ -65,3 +69,25 @@ def test_build(tmp_path: Path) -> None:
     assert metres == pytest.approx(4110, abs=20)
     # 445 m in and 445 m out.
     assert detours["url"].metres == pytest.approx(890, abs=5)
+
+
+def test_add_by_postcode(network: RoadNetwork) -> None:
+    """A new station goes on the nearest road, and one along a motorway waits."""
+    network.snappable[3] = 0
+    place = [network.lats[2] / 1e5 + 0.002, network.lons[2] / 1e5]
+    motorway = [network.lats[3] / 1e5 + 0.001, network.lons[3] / 1e5]
+    known = dict(network.stations)
+    del network.stations[next(k for k, v in known.items() if v["node"] == 2)]
+    add_stations(
+        network,
+        {
+            "new": {"place": place, "rough": False},
+            "motorway": {"place": motorway, "rough": False},
+            "rough": {"place": place, "rough": True},
+        },
+    )
+    assert "motorway" not in network.stations
+    assert "rough" not in network.stations
+    detours, _, _ = network.commute(HOME, WORK, True)
+    # 223 m from the road, there and back.
+    assert detours["new"].metres == pytest.approx(2 * 223 * 1.3, abs=4)
