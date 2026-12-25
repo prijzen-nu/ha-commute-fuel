@@ -3,7 +3,7 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from .const import ON_ROUTE_METRES
+from .const import ON_ROUTE_METRES, PRICE_MARGIN
 from .feed import StationPrice
 from .network import Detour
 
@@ -58,8 +58,22 @@ def advise(
     options.sort(key=lambda option: (option.cost, option.detour.metres))
     if not options:
         return Advice([], None, None)
-    cost = options[0].cost
-    on_route = next((option for option in options if option.on_route), None)
+    # Of the stations that cost about the same, the one with the smallest detour.
+    limit = options[0].cost + litres * PRICE_MARGIN + 1e-9
+    best = min(
+        (option for option in options if option.cost <= limit),
+        key=lambda option: (option.detour.metres, option.cost),
+    )
+    options.remove(best)
+    options.insert(0, best)
+    cost = best.cost
+    on_route = min(
+        (option for option in options if option.on_route),
+        key=lambda option: option.cost,
+        default=None,
+    )
+    if best.on_route:
+        on_route = best
     return Advice(
         options,
         None if on_route is None else on_route.cost - cost,

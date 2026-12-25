@@ -21,7 +21,7 @@ DEFAULT_CONSUMPTION = 6.5
 
 FEED_URL = "https://www.prijzen.nu/api/deals/fuel"
 SITE_URL = "https://www.prijzen.nu/brandstofprijzen"
-ATTRIBUTION = "Prices: Prijzen.nu. Road data © OpenStreetMap contributors (ODbL)"
+ATTRIBUTION = "Prices: Prijzen.nu. National average: CBS (CC BY 4.0). Road data © OpenStreetMap contributors (ODbL)"
 
 # The chains whose pump prices are used. To add one: put its Prijzen.nu source id
 # here and rebuild the road data, so its stations get a place on the map.
@@ -33,6 +33,9 @@ UPDATE_INTERVAL = timedelta(hours=4)
 MAX_PRICE_AGE = timedelta(days=14)
 # Up to this many metres extra, a station counts as being on the route.
 ON_ROUTE_METRES = 500
+# Prices are read once a day and most move by about a cent in between, so a smaller
+# difference per litre is no reason to detour.
+PRICE_MARGIN = 0.01
 
 DATA_DIR = Path(__file__).parent / "data"
 ROADS_FILE = DATA_DIR / "roads.bin"

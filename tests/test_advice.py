@@ -52,6 +52,15 @@ def test_detour_not_worth_it(network: RoadNetwork, payload: dict) -> None:
     assert advice.saving_on_route == 0
 
 
+def test_cent_is_no_reason_to_detour(network: RoadNetwork, payload: dict) -> None:
+    """Prices move by a cent a day, so a cent less doesn't make a detour the best."""
+    payload["items"][0]["perLitre"] = 2.009
+    advice = _advise(network, payload, 5, 100)
+    assert advice.best
+    assert advice.best.station.station_id == TINQ + "on"
+    assert advice.saving_on_route == 0
+
+
 def test_max_detour(network: RoadNetwork, payload: dict) -> None:
     """Stations past the limit stay out."""
     names = {o.station.name for o in _advise(network, payload, 1, 40).options}

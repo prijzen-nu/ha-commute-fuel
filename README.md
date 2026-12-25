@@ -27,7 +27,9 @@ Both savings already have the fuel burnt on the detour taken off.
 
 Currently all **Tango** and **TinQ** stations, a bit over 600. Most other chains do not
 publish a price per station, so a cheaper station of another chain can be missing.
-Prices are read once a day and can change during the day: the price at the pump counts.
+Prices are read once a day, and most move by about a cent before the next reading. The
+station's attributes show the date of its price. A difference under 1 cent per litre is
+never a reason to send you on a detour, and the price at the pump counts.
 
 ## Your privacy
 
