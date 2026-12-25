@@ -7,6 +7,11 @@ you want to detour, and see which station is the best choice and what the detour
 Prices come from [Prijzen.nu](https://www.prijzen.nu/brandstofprijzen).
 Setup is done by clicking: no YAML, no account and no API key.
 
+> **Early version.** This is new and has had little use on real commutes yet. If the station
+> or the detour looks wrong for a route you know, please
+> [tell us](https://github.com/prijzen-nu/ha-commute-fuel/issues), but leave out your
+> address.
+
 *[Nederlands](#nederlands) staat onderaan.*
 
 ## What you get
@@ -116,5 +121,8 @@ en je ziet welk tankstation de beste keuze is en wat de omweg oplevert.
   stations van bp, Esso en Shell), SuperTank en Fuel Up, samen ruim 1100. De meeste andere ketens
   publiceren geen prijs per station. De prijzen worden een paar keer per dag gelezen; de prijs
   aan de pomp geldt.
+
+Dit is een vroege versie, die nog weinig op echte routes is gebruikt. Klopt er iets niet?
+[Meld het hier](https://github.com/prijzen-nu/ha-commute-fuel/issues), zonder je adres.
 
 De prijzen komen van [Prijzen.nu](https://www.prijzen.nu/brandstofprijzen).
