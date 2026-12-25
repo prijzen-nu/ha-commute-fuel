@@ -78,7 +78,8 @@ def parse(payload: Any, today: date) -> Prices:
         if day is not None and today - day > MAX_PRICE_AGE:
             continue
         name, provider = item.get("station") or "", item.get("provider") or chain
-        if provider.lower() not in name.lower():
+        # De Haan runs bp, Esso and Shell stations, known by those names.
+        if chain != "haan" and provider.lower() not in name.lower():
             name = f"{provider} {name}".strip()
         by_station = stations.setdefault(fuel, {})
         known = by_station.get(url)

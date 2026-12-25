@@ -42,7 +42,7 @@ def test_build(tmp_path: Path) -> None:
             )
         )
     )
-    stations = {"url": {"chain": "tinq", "place": [52.0035, 5.021]}}
+    stations = {"url": {"brands": ["tinq"], "place": [52.0035, 5.021]}}
     network = build(source, stations, "test")
     assert (network.stations["url"]["lat"], network.stations["url"]["lon"]) == (
         52.0041,

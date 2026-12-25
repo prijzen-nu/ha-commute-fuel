@@ -25,7 +25,7 @@ ATTRIBUTION = "Prices: Prijzen.nu. National average: CBS (CC BY 4.0). Road data 
 
 # The chains whose pump prices are used. To add one: put its Prijzen.nu source id
 # here and rebuild the road data, so its stations get a place on the map.
-CHAINS = frozenset({"tango", "tinq"})
+CHAINS = frozenset({"argos", "haan", "tango", "tinq"})
 
 # Prijzen.nu refreshes its prices once a day.
 UPDATE_INTERVAL = timedelta(hours=4)

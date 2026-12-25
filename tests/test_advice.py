@@ -77,13 +77,23 @@ def test_parse_skips(payload: dict) -> None:
     """Old prices, other chains, other countries and nonsense are left out."""
     payload["items"] += [
         item("old", 1.5, date="2026-08-25"),
-        item("other", 1.5, providerId="argos"),
+        item("other", 1.5, providerId="shell"),
         item("abroad", 1.5, country="BE"),
         item("free", 0.0),
         {"kind": "pompprijs"},
         None,
     ]
     assert len(parse(payload, TODAY).stations["euro95"]) == 4
+
+
+def test_names(payload: dict) -> None:
+    """De Haan's stations keep the brand on the sign."""
+    payload["items"] = [
+        item("BP Barendrecht", 2.0, providerId="haan", provider="De Haan"),
+        item("Akkrum", 2.0, providerId="argos", provider="Argos"),
+    ]
+    names = {s.name for s in parse(payload, TODAY).stations["euro95"].values()}
+    assert names == {"BP Barendrecht", "Argos Akkrum"}
 
 
 @pytest.mark.parametrize("answer", [None, [], {}, {"items": [], "sources": []}])

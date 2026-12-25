@@ -94,7 +94,14 @@ def read_stations(cache: Path) -> dict[str, dict[str, Any]]:
             and item.get("postcode")
         ):
             stations[item["url"]] = {
-                "chain": item["providerId"],
+                # What the pump may be called on the map: the chain, or for De Haan
+                # the brand its name starts with ("BP Barendrecht").
+                "brands": sorted(
+                    {item["providerId"], (item["station"] or "").split(" ")[0].lower()}
+                    - {""}
+                    if item["providerId"] == "haan"
+                    else {item["providerId"]}
+                ),
                 "postcode": item["postcode"].replace(" ", "").upper(),
             }
     for station in stations.values():
@@ -296,7 +303,7 @@ def locate(
     near = [
         (distance(*place, *pump), pump)
         for pump, label in pumps
-        if station["chain"] in label
+        if any(brand in label for brand in station["brands"])
     ]
     if near and min(near)[0] <= MATCH_METRES:
         return min(near)[1], True
