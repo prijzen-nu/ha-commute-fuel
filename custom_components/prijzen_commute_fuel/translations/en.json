@@ -3,14 +3,18 @@
     "step": {
       "user": {
         "title": "Your commute",
-        "description": "Drag the pins to your home and work. This integration keeps these locations in Home Assistant. Only an address you type in the search box goes to OpenStreetMap, to look it up.",
+        "description": "Type an address, or drag the pin on the map. This integration keeps these places in Home Assistant. An address you type below a map goes to PDOK, the Dutch government's address service, to look it up. An address you type in the search box on a map goes to OpenStreetMap.",
         "data": {
           "name": "Name",
           "home": "Home",
+          "home_address": "Home address (optional)",
           "work": "Work",
+          "work_address": "Work address (optional)",
           "return_trip": "Also look on the way back"
         },
         "data_description": {
+          "home_address": "Street, number and town, or postcode and number. Used instead of the pin above.",
+          "work_address": "Street, number and town, or postcode and number. Used instead of the pin above.",
           "return_trip": "A station can be a small detour in one direction and a long one in the other."
         }
       },
@@ -23,27 +27,34 @@
           "consumption": "Fuel consumption"
         },
         "data_description": {
+          "fuel": "Only about 1 in 7 of the stations sells LPG, so allow a larger detour for it.",
           "max_detour": "Extra kilometres on top of your normal route.",
           "litres": "Used to work out what a stop saves.",
-          "consumption": "Used to work out what the detour costs."
+          "consumption": "Used to work out what the detour costs. A car on LPG uses about 20% more than on petrol."
         }
       },
       "reconfigure": {
         "title": "Your commute",
-        "description": "Drag the pins to your home and work. This integration keeps these locations in Home Assistant. Only an address you type in the search box goes to OpenStreetMap, to look it up.",
+        "description": "Type an address, or drag the pin on the map. This integration keeps these places in Home Assistant. An address you type below a map goes to PDOK, the Dutch government's address service, to look it up. An address you type in the search box on a map goes to OpenStreetMap.",
         "data": {
           "home": "Home",
+          "home_address": "Home address (optional)",
           "work": "Work",
+          "work_address": "Work address (optional)",
           "return_trip": "Also look on the way back"
         },
         "data_description": {
+          "home_address": "Street, number and town, or postcode and number. Used instead of the pin above.",
+          "work_address": "Street, number and town, or postcode and number. Used instead of the pin above.",
           "return_trip": "A station can be a small detour in one direction and a long one in the other."
         }
       }
     },
     "error": {
       "too_close": "Home and work are less than 500 metres apart. Drag the pins to the right places.",
-      "no_route": "No route found. Both places must be in the Netherlands and near a road."
+      "no_route": "No route found. Both places must be in the Netherlands and near a road.",
+      "address_not_found": "Address not found. Type the street, number and town in full, or the postcode and number.",
+      "address_unavailable": "The address service did not answer. Try again later, or drag the pin."
     },
     "abort": {
       "reconfigure_successful": "The commute was updated."
@@ -60,9 +71,10 @@
           "consumption": "Fuel consumption"
         },
         "data_description": {
+          "fuel": "Only about 1 in 7 of the stations sells LPG, so allow a larger detour for it.",
           "max_detour": "Extra kilometres on top of your normal route.",
           "litres": "Used to work out what a stop saves.",
-          "consumption": "Used to work out what the detour costs."
+          "consumption": "Used to work out what the detour costs. A car on LPG uses about 20% more than on petrol."
         }
       }
     }
@@ -98,7 +110,15 @@
         "name": "Detour"
       },
       "detour_saving": {
-        "name": "Detour saving"
+        "name": "Detour saving",
+        "state_attributes": {
+          "compared_with": {
+            "name": "Compared with"
+          },
+          "compared_with_detour_km": {
+            "name": "Detour of that station (km)"
+          }
+        }
       },
       "average_saving": {
         "name": "Saving compared with national average"
@@ -111,6 +131,16 @@
     },
     "feed_error": {
       "message": "Could not read the prices from Prijzen.nu: {error}"
+    }
+  },
+  "issues": {
+    "no_station": {
+      "title": "No {fuel} station near {commute}",
+      "description": "None of the stations that Prijzen.nu has a {fuel} price for is within {max_detour} km of extra driving, so the sensors of {commute} are empty.\n\nThe closest is {station}, which needs a maximum detour of {needed} km. You can set up to 20 km under Settings > Devices & services > Prijzen.nu Commute Fuel > Configure."
+    },
+    "no_prices": {
+      "title": "No {fuel} prices for {commute}",
+      "description": "Prijzen.nu has no recent {fuel} price for any station near this commute, so its sensors are empty. This message goes away when there is one."
     }
   }
 }

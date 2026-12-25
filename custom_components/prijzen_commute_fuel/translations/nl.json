@@ -3,14 +3,18 @@
     "step": {
       "user": {
         "title": "Je woon-werkroute",
-        "description": "Sleep de spelden naar je huis en je werk. Deze integratie houdt deze plekken in Home Assistant. Alleen een adres dat je in het zoekveld typt, gaat naar OpenStreetMap om het op te zoeken.",
+        "description": "Typ een adres of sleep de speld op de kaart. Deze integratie houdt deze plekken in Home Assistant. Een adres dat je onder een kaart typt, gaat naar PDOK, de adressendienst van de overheid, om het op te zoeken. Een adres dat je in het zoekveld op een kaart typt, gaat naar OpenStreetMap.",
         "data": {
           "name": "Naam",
           "home": "Thuis",
+          "home_address": "Adres van huis (optioneel)",
           "work": "Werk",
+          "work_address": "Adres van werk (optioneel)",
           "return_trip": "Ook op de terugweg kijken"
         },
         "data_description": {
+          "home_address": "Straat, huisnummer en plaats, of postcode en huisnummer. Gaat voor op de speld hierboven.",
+          "work_address": "Straat, huisnummer en plaats, of postcode en huisnummer. Gaat voor op de speld hierboven.",
           "return_trip": "Een tankstation kan heen een kleine omweg zijn en terug een grote, of andersom."
         }
       },
@@ -23,27 +27,34 @@
           "consumption": "Verbruik"
         },
         "data_description": {
+          "fuel": "Maar ongeveer 1 op de 7 tankstations verkoopt lpg. Sta daarvoor een grotere omweg toe.",
           "max_detour": "Extra kilometers boven op je normale route.",
           "litres": "Om te berekenen wat een tankbeurt scheelt.",
-          "consumption": "Om te berekenen wat de omweg kost."
+          "consumption": "Om te berekenen wat de omweg kost. Op lpg verbruikt een auto ongeveer 20% meer dan op benzine."
         }
       },
       "reconfigure": {
         "title": "Je woon-werkroute",
-        "description": "Sleep de spelden naar je huis en je werk. Deze integratie houdt deze plekken in Home Assistant. Alleen een adres dat je in het zoekveld typt, gaat naar OpenStreetMap om het op te zoeken.",
+        "description": "Typ een adres of sleep de speld op de kaart. Deze integratie houdt deze plekken in Home Assistant. Een adres dat je onder een kaart typt, gaat naar PDOK, de adressendienst van de overheid, om het op te zoeken. Een adres dat je in het zoekveld op een kaart typt, gaat naar OpenStreetMap.",
         "data": {
           "home": "Thuis",
+          "home_address": "Adres van huis (optioneel)",
           "work": "Werk",
+          "work_address": "Adres van werk (optioneel)",
           "return_trip": "Ook op de terugweg kijken"
         },
         "data_description": {
+          "home_address": "Straat, huisnummer en plaats, of postcode en huisnummer. Gaat voor op de speld hierboven.",
+          "work_address": "Straat, huisnummer en plaats, of postcode en huisnummer. Gaat voor op de speld hierboven.",
           "return_trip": "Een tankstation kan heen een kleine omweg zijn en terug een grote, of andersom."
         }
       }
     },
     "error": {
       "too_close": "Thuis en werk liggen minder dan 500 meter uit elkaar. Sleep de spelden naar de juiste plekken.",
-      "no_route": "Geen route gevonden. Beide plekken moeten in Nederland liggen, in de buurt van een weg."
+      "no_route": "Geen route gevonden. Beide plekken moeten in Nederland liggen, in de buurt van een weg.",
+      "address_not_found": "Adres niet gevonden. Typ de straat, het huisnummer en de plaats voluit, of de postcode en het huisnummer.",
+      "address_unavailable": "De adressendienst antwoordde niet. Probeer het later opnieuw of sleep de speld."
     },
     "abort": {
       "reconfigure_successful": "De route is bijgewerkt."
@@ -60,9 +71,10 @@
           "consumption": "Verbruik"
         },
         "data_description": {
+          "fuel": "Maar ongeveer 1 op de 7 tankstations verkoopt lpg. Sta daarvoor een grotere omweg toe.",
           "max_detour": "Extra kilometers boven op je normale route.",
           "litres": "Om te berekenen wat een tankbeurt scheelt.",
-          "consumption": "Om te berekenen wat de omweg kost."
+          "consumption": "Om te berekenen wat de omweg kost. Op lpg verbruikt een auto ongeveer 20% meer dan op benzine."
         }
       }
     }
@@ -98,7 +110,15 @@
         "name": "Omweg"
       },
       "detour_saving": {
-        "name": "Besparing door omweg"
+        "name": "Besparing door omweg",
+        "state_attributes": {
+          "compared_with": {
+            "name": "Vergeleken met"
+          },
+          "compared_with_detour_km": {
+            "name": "Omweg van dat station (km)"
+          }
+        }
       },
       "average_saving": {
         "name": "Besparing ten opzichte van landelijk gemiddelde"
@@ -111,6 +131,16 @@
     },
     "feed_error": {
       "message": "De prijzen van Prijzen.nu konden niet worden gelezen: {error}"
+    }
+  },
+  "issues": {
+    "no_station": {
+      "title": "Geen {fuel} in de buurt van {commute}",
+      "description": "Geen enkel tankstation waarvan Prijzen.nu een prijs voor {fuel} heeft, ligt binnen {max_detour} km omrijden. Daarom zijn de sensoren van {commute} leeg.\n\nHet dichtstbijzijnde is {station}. Daarvoor is een maximale omweg van {needed} km nodig. Je kunt tot 20 km instellen via Instellingen > Apparaten & diensten > Prijzen.nu Commute Fuel > Configureren."
+    },
+    "no_prices": {
+      "title": "Geen prijzen voor {fuel} voor {commute}",
+      "description": "Prijzen.nu heeft geen recente prijs voor {fuel} van een tankstation in de buurt van deze route. Daarom zijn de sensoren leeg. Deze melding verdwijnt zodra er wel een prijs is."
     }
   }
 }

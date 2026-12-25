@@ -13,6 +13,11 @@ from .feed import StationPrice
 from .network import Detour
 
 
+def needed_detour(detour: Detour) -> float:
+    """Return the maximum detour in kilometres that includes this one."""
+    return max(detour.metres / 1000, detour.seconds / DETOUR_SECONDS_PER_KM)
+
+
 @dataclass(frozen=True, slots=True)
 class Option:
     """A station within the chosen detour."""
@@ -36,10 +41,14 @@ class Advice:
     """The options, best first, and what the best one saves in euros."""
 
     options: list[Option]
-    # Against the cheapest station on the route; None when there is none.
-    saving_on_route: float | None
+    # Against the station you would use without a detour.
+    saving_detour: float | None
     # Against the national average price; None when it is unknown.
     saving_average: float | None
+    # That station: the cheapest on the route, or else the one with the smallest detour.
+    usual: Option | None = None
+    # When there are no options: the first station past the maximum detour.
+    nearest: tuple[StationPrice, Detour] | None = None
 
     @property
     def best(self) -> Option | None:
@@ -59,17 +68,22 @@ def advise(
     options = []
     for station_id, detour in detours.items():
         price = prices.get(station_id)
-        if (
-            price is None
-            or detour.metres > max_detour_km * 1000
-            or detour.seconds > max_detour_km * DETOUR_SECONDS_PER_KM
-        ):
+        if price is None or needed_detour(detour) > max_detour_km:
             continue
         burnt = detour.metres / 1000 * consumption / 100
         options.append(Option(price, detour, (litres + burnt) * price.price))
     options.sort(key=lambda option: (option.cost, option.detour.metres))
     if not options:
-        return Advice([], None, None)
+        nearest = min(
+            (
+                (prices[station_id], detour)
+                for station_id, detour in detours.items()
+                if station_id in prices
+            ),
+            key=lambda pair: needed_detour(pair[1]),
+            default=None,
+        )
+        return Advice([], None, None, nearest=nearest)
     # Of the stations that cost about the same, the one with the smallest detour.
     limit = options[0].cost + litres * PRICE_MARGIN + 1e-9
     best = min(
@@ -79,15 +93,15 @@ def advise(
     options.remove(best)
     options.insert(0, best)
     cost = best.cost
-    on_route = min(
-        (option for option in options if option.on_route),
-        key=lambda option: option.cost,
-        default=None,
-    )
     if best.on_route:
-        on_route = best
+        usual = best
+    elif on_route := [option for option in options if option.on_route]:
+        usual = min(on_route, key=lambda option: option.cost)
+    else:
+        usual = min(options, key=lambda option: (option.detour.metres, option.cost))
     return Advice(
         options,
-        None if on_route is None else on_route.cost - cost,
+        usual.cost - cost,
         None if average is None else litres * average - cost,
+        usual,
     )

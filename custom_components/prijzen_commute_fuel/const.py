@@ -7,6 +7,8 @@ DOMAIN = "prijzen_commute_fuel"
 
 CONF_HOME = "home"
 CONF_WORK = "work"
+CONF_HOME_ADDRESS = "home_address"
+CONF_WORK_ADDRESS = "work_address"
 CONF_FUEL = "fuel"
 CONF_MAX_DETOUR = "max_detour"
 CONF_LITRES = "litres"
@@ -14,6 +16,12 @@ CONF_CONSUMPTION = "consumption"
 CONF_RETURN_TRIP = "return_trip"
 
 FUELS = ["euro95", "diesel", "lpg", "sp98"]
+FUEL_NAMES = {
+    "euro95": "Euro 95",
+    "diesel": "Diesel",
+    "lpg": "LPG",
+    "sp98": "Super Plus 98",
+}
 
 DEFAULT_MAX_DETOUR = 5.0
 DEFAULT_LITRES = 40
@@ -43,8 +51,8 @@ ON_ROUTE_SECONDS = 120
 # A detour may take this many seconds per kilometre you are willing to drive extra
 # (20 km/h): a way that is hardly longer but much slower is a detour as well.
 DETOUR_SECONDS_PER_KM = 180
-# Prices are read a few times a day and most move by about a cent from day to day, so a smaller
-# difference per litre is no reason to detour.
+# Most prices move by about a cent from day to day, so a smaller difference per litre is
+# no reason to detour.
 PRICE_MARGIN = 0.01
 
 DATA_DIR = Path(__file__).parent / "data"

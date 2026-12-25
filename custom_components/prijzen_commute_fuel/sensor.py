@@ -77,7 +77,7 @@ SENSORS = (
         translation_key="detour_saving",
         native_unit_of_measurement=CURRENCY_EURO,
         suggested_display_precision=2,
-        value=lambda advice: advice.saving_on_route,
+        value=lambda advice: advice.saving_detour,
     ),
     CommuteSensorDescription(
         key="average_saving",
@@ -136,6 +136,12 @@ class CommuteSensor(CoordinatorEntity[CommuteCoordinator], SensorEntity):
     def extra_state_attributes(self) -> dict[str, Any] | None:
         """Return the station's details and the runners-up."""
         best = self.coordinator.data.best
+        usual = self.coordinator.data.usual
+        if self.entity_description.key == "detour_saving" and usual:
+            return {
+                "compared_with": usual.station.name,
+                "compared_with_detour_km": round(usual.detour.metres / 1000, 1),
+            }
         if self.entity_description.key != "best_station" or best is None:
             return None
         attributes = _option(best)

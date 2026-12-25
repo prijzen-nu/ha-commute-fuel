@@ -4,19 +4,21 @@ from dataclasses import asdict
 import hashlib
 import json
 import logging
+import math
 from typing import Any, override
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryError
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
-from .advice import Advice, advise
+from .advice import Advice, advise, needed_detour
 from .const import (
     CONF_CONSUMPTION,
     CONF_FUEL,
@@ -26,6 +28,7 @@ from .const import (
     CONF_RETURN_TRIP,
     CONF_WORK,
     DOMAIN,
+    FUEL_NAMES,
     ROADS_FILE,
     UPDATE_INTERVAL,
 )
@@ -120,11 +123,47 @@ class CommuteCoordinator(DataUpdateCoordinator[Advice]):
                 translation_placeholders={"error": str(err)},
             ) from err
         fuel = self.settings[CONF_FUEL]
-        return advise(
+        advice = advise(
             prices.stations.get(fuel, {}),
             self.detours,
             prices.national_average.get(fuel),
             self.settings[CONF_MAX_DETOUR],
             self.settings[CONF_LITRES],
             self.settings[CONF_CONSUMPTION],
+        )
+        self._explain(advice)
+        return advice
+
+    @property
+    def _issue_id(self) -> str:
+        return f"no_station_{self.config_entry.entry_id}"
+
+    @callback
+    def clear_issue(self) -> None:
+        """Take the explanation away."""
+        ir.async_delete_issue(self.hass, DOMAIN, self._issue_id)
+
+    @callback
+    def _explain(self, advice: Advice) -> None:
+        """Say why the sensors are empty when no station is within the detour."""
+        if advice.best:
+            self.clear_issue()
+            return
+        placeholders = {
+            "commute": self.config_entry.title,
+            "fuel": FUEL_NAMES[self.settings[CONF_FUEL]],
+            "max_detour": f"{self.settings[CONF_MAX_DETOUR]:g}",
+        }
+        if advice.nearest:
+            station, detour = advice.nearest
+            placeholders["station"] = station.name
+            placeholders["needed"] = f"{math.ceil(needed_detour(detour) * 2) / 2:g}"
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            self._issue_id,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="no_station" if advice.nearest else "no_prices",
+            translation_placeholders=placeholders,
         )

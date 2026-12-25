@@ -23,7 +23,7 @@ Each commute is a device with five sensors:
 | Best station | The station where a fill-up costs least, counting the fuel for the detour. Its attributes hold the place, price date, direction (to work or to home), coordinates for a map card, a link, and up to four alternatives. |
 | Best station price | Its price per litre |
 | Detour | The extra kilometres |
-| Detour saving | What it saves on one fill-up compared with the cheapest station on your route (at most 500 m extra). Unknown when there is none. |
+| Detour saving | What it saves on one fill-up compared with the cheapest station on your route (at most 500 m extra). When there is none, it compares with the station that has the smallest detour. Its attributes name that station. |
 | Saving compared with national average | The same, compared with the average pump price from Statistics Netherlands (CBS) |
 
 Both savings already have the fuel burnt on the detour taken off.
@@ -34,6 +34,11 @@ The stations with a price on Prijzen.nu, more than 1,100: **Tango**, **TinQ**, *
 **Fieten Olie**, **De Haan** and **Van Staveren** (which also run some bp, Esso and Shell
 stations), **SuperTank** and **Fuel Up**. Most other chains do not publish a price per
 station, so a cheaper station of another chain can be missing.
+
+About 1 in 7 of these stations sells **LPG**, so allow a larger detour for it. When no
+station has your fuel within the maximum detour, the sensors are empty and a message under
+Settings > Repairs names the closest one.
+
 Prices are read a few times a day, and most move by about a cent from day to day. The
 station's attributes show the date of its price. A difference under 1 cent per litre is
 never a reason to send you on a detour, and the price at the pump counts.
@@ -46,12 +51,13 @@ a road map that is part of this integration.
 | Goes to | What | When |
 | --- | --- | --- |
 | Prijzen.nu | A request for the general price list, the same for every user. No location, route or fuel. As with any website, it sees your IP address. | Every 4 hours |
+| [PDOK](https://www.pdok.nl), the address service of the Dutch government | An address, if you type one below the map. Only its place on the map is kept. | Once, when you set up or change the commute |
 
 There is no routing service, no analytics, and nothing about you is stored outside Home
 Assistant. The map you drag the pins on is Home Assistant's own. It loads map images of the
 area you look at from Home Assistant's map provider, like every map card does, and an
-address you type in its search box goes to OpenStreetMap. Drag the pins to skip the search. The links to station pages
-only open when you click them.
+address you type in the search box on the map goes to OpenStreetMap. Drag the pins and no
+address is sent at all. The links to station pages only open when you click them.
 
 Diagnostics leave out your locations and the stations near them.
 
@@ -116,12 +122,15 @@ en je ziet welk tankstation de beste keuze is en wat de omweg oplevert.
 - **Eerlijk gerekend:** de brandstof voor de omweg gaat van de besparing af.
 - **Privé:** thuis en werk blijven in Home Assistant. De route wordt op je eigen apparaat
   berekend. Prijzen.nu krijgt alleen de vraag om de algemene prijslijst, voor iedereen
-  hetzelfde. Typ je een adres in het zoekveld van de kaart, dan zoekt Home Assistant
-  dat op bij OpenStreetMap; de spelden slepen kan ook.
+  hetzelfde. Typ je een adres onder de kaart, dan wordt dat opgezocht bij PDOK, de
+  adressendienst van de overheid. Het zoekveld op de kaart zelf gebruikt OpenStreetMap.
+  Sleep je de spelden, dan gaat er geen adres weg.
 - **Tankstations:** Tango, TinQ, Argos, Fieten Olie, De Haan en Van Staveren (ook enkele
   stations van bp, Esso en Shell), SuperTank en Fuel Up, samen ruim 1100. De meeste andere ketens
   publiceren geen prijs per station. De prijzen worden een paar keer per dag gelezen; de prijs
   aan de pomp geldt.
+- **LPG:** ongeveer 1 op de 7 tankstations verkoopt het, dus sta een grotere omweg toe. Is er
+  niets binnen je maximale omweg, dan noemt een melding bij Reparaties het dichtstbijzijnde.
 
 Dit is een vroege versie, die nog weinig op echte routes is gebruikt. Klopt er iets niet?
 [Meld het hier](https://github.com/prijzen-nu/ha-commute-fuel/issues), zonder je adres.

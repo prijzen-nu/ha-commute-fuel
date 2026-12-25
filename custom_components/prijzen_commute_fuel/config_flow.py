@@ -10,6 +10,7 @@ from homeassistant.config_entries import (
 )
 from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE, CONF_NAME
 from homeassistant.core import callback
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     BooleanSelector,
     LocationSelector,
@@ -22,14 +23,17 @@ from homeassistant.helpers.selector import (
 )
 import probatio
 
+from .address import AddressError, async_find_address
 from .const import (
     CONF_CONSUMPTION,
     CONF_FUEL,
     CONF_HOME,
+    CONF_HOME_ADDRESS,
     CONF_LITRES,
     CONF_MAX_DETOUR,
     CONF_RETURN_TRIP,
     CONF_WORK,
+    CONF_WORK_ADDRESS,
     DEFAULT_CONSUMPTION,
     DEFAULT_LITRES,
     DEFAULT_MAX_DETOUR,
@@ -44,9 +48,11 @@ ROUTE_SCHEMA = {
     probatio.Required(CONF_HOME): LocationSelector(
         LocationSelectorConfig(icon="mdi:home")
     ),
+    probatio.Optional(CONF_HOME_ADDRESS): TextSelector(),
     probatio.Required(CONF_WORK): LocationSelector(
         LocationSelectorConfig(icon="mdi:briefcase")
     ),
+    probatio.Optional(CONF_WORK_ADDRESS): TextSelector(),
     probatio.Required(CONF_RETURN_TRIP, default=True): BooleanSelector(),
 }
 
@@ -102,6 +108,30 @@ class CommuteConfigFlow(ConfigFlow, domain=DOMAIN):
         return CommuteOptionsFlow()
 
     async def _route_errors(self, user_input: dict[str, Any]) -> dict[str, str]:
+        """Move the pins to the typed addresses, and check the route."""
+        errors: dict[str, str] = {}
+        for place, field in (
+            (CONF_HOME, CONF_HOME_ADDRESS),
+            (CONF_WORK, CONF_WORK_ADDRESS),
+        ):
+            if not (address := user_input.get(field, "").strip()):
+                user_input.pop(field, None)
+                continue
+            try:
+                found = await async_find_address(
+                    async_get_clientsession(self.hass), address
+                )
+            except AddressError:
+                errors[field] = "address_unavailable"
+                continue
+            if found is None:
+                errors[field] = "address_not_found"
+                continue
+            # From here on the pin holds the place; the address itself isn't kept.
+            user_input[place] = {CONF_LATITUDE: found[0], CONF_LONGITUDE: found[1]}
+            del user_input[field]
+        if errors:
+            return errors
         error = await self.hass.async_add_executor_job(
             _check_route, point(user_input[CONF_HOME]), point(user_input[CONF_WORK])
         )
