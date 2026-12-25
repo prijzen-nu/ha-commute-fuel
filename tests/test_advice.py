@@ -1,0 +1,84 @@
+"""Tests for the ranking and the prices."""
+
+from datetime import date
+
+import pytest
+
+from custom_components.prijzen_commute_fuel.advice import Advice, advise
+from custom_components.prijzen_commute_fuel.feed import FeedError, parse
+from custom_components.prijzen_commute_fuel.network import RoadNetwork
+
+from .conftest import HOME, TINQ, WORK, item
+
+TODAY = date(2026, 12, 25)
+
+
+def _advise(network: RoadNetwork, payload: dict, km: float, litres: float) -> Advice:
+    prices = parse(payload, TODAY)
+    detours, _, _ = network.commute(HOME, WORK, True)
+    return advise(
+        prices.stations["euro95"],
+        detours,
+        prices.national_average["euro95"],
+        km,
+        litres,
+        6.5,
+    )
+
+
+def test_detour_pays_off(network: RoadNetwork, payload: dict) -> None:
+    """Two extra kilometres for five cents less, on 40 litres."""
+    advice = _advise(network, payload, 5, 40)
+    assert advice.best
+    assert advice.best.station.station_id == TINQ + "near"
+    assert [o.station.name for o in advice.options] == [
+        "Tinq near",
+        "Tinq back",
+        "Tinq on",
+    ]
+    burnt = 2 * 0.065 * 2.00
+    # "back" is 200 m extra, which counts as on the route.
+    assert advice.saving_on_route == pytest.approx(
+        40 * 0.05 - burnt + 0.2 * 0.065 * 2.05
+    )
+    assert advice.saving_average == pytest.approx(40 * 0.20 - burnt)
+
+
+def test_detour_not_worth_it(network: RoadNetwork, payload: dict) -> None:
+    """With a few litres the lowest price isn't the cheapest stop."""
+    advice = _advise(network, payload, 5, 2)
+    assert advice.best
+    assert advice.best.station.station_id == TINQ + "back"
+    assert advice.saving_on_route == 0
+
+
+def test_max_detour(network: RoadNetwork, payload: dict) -> None:
+    """Stations past the limit stay out."""
+    names = {o.station.name for o in _advise(network, payload, 1, 40).options}
+    assert names == {"Tinq on", "Tinq back"}
+    assert len(_advise(network, payload, 12, 40).options) == 4
+
+
+def test_nothing_in_reach() -> None:
+    """No stations is an answer too."""
+    assert advise({}, {}, 2.0, 5, 40, 6).best is None
+
+
+def test_parse_skips(payload: dict) -> None:
+    """Old prices, other chains, other countries and nonsense are left out."""
+    payload["items"] += [
+        item("old", 1.5, date="2026-08-25"),
+        item("other", 1.5, providerId="argos"),
+        item("abroad", 1.5, country="BE"),
+        item("free", 0.0),
+        {"kind": "pompprijs"},
+        None,
+    ]
+    assert len(parse(payload, TODAY).stations["euro95"]) == 4
+
+
+@pytest.mark.parametrize("answer", [None, [], {}, {"items": [], "sources": []}])
+def test_parse_errors(answer: object) -> None:
+    """An answer without prices is an error, not an empty list."""
+    with pytest.raises(FeedError):
+        parse(answer, TODAY)

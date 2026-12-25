@@ -1,0 +1,11 @@
+{
+  "domain": "prijzen_commute_fuel",
+  "name": "Prijzen.nu Commute Fuel",
+  "codeowners": ["@Jimbolino"],
+  "config_flow": true,
+  "documentation": "https://github.com/prijzen-nu/ha-commute-fuel",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/prijzen-nu/ha-commute-fuel/issues",
+  "version": "0.1.0"
+}

@@ -1,0 +1,116 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Your commute",
+        "description": "Drag the pins to your home and work. This integration keeps these locations in Home Assistant. Only an address you type in the search box goes to OpenStreetMap, to look it up.",
+        "data": {
+          "name": "Name",
+          "home": "Home",
+          "work": "Work",
+          "return_trip": "Also look on the way back"
+        },
+        "data_description": {
+          "return_trip": "A station can be a small detour in one direction and a long one in the other."
+        }
+      },
+      "car": {
+        "title": "Your car",
+        "data": {
+          "fuel": "Fuel",
+          "max_detour": "Maximum detour",
+          "litres": "Litres per fill-up",
+          "consumption": "Fuel consumption"
+        },
+        "data_description": {
+          "max_detour": "Extra kilometres on top of your normal route.",
+          "litres": "Used to work out what a stop saves.",
+          "consumption": "Used to work out what the detour costs."
+        }
+      },
+      "reconfigure": {
+        "title": "Your commute",
+        "description": "Drag the pins to your home and work. This integration keeps these locations in Home Assistant. Only an address you type in the search box goes to OpenStreetMap, to look it up.",
+        "data": {
+          "home": "Home",
+          "work": "Work",
+          "return_trip": "Also look on the way back"
+        },
+        "data_description": {
+          "return_trip": "A station can be a small detour in one direction and a long one in the other."
+        }
+      }
+    },
+    "error": {
+      "too_close": "Home and work are less than 500 metres apart. Drag the pins to the right places.",
+      "no_route": "No route found. Both places must be in the Netherlands and near a road."
+    },
+    "abort": {
+      "reconfigure_successful": "The commute was updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Your car",
+        "data": {
+          "fuel": "Fuel",
+          "max_detour": "Maximum detour",
+          "litres": "Litres per fill-up",
+          "consumption": "Fuel consumption"
+        },
+        "data_description": {
+          "max_detour": "Extra kilometres on top of your normal route.",
+          "litres": "Used to work out what a stop saves.",
+          "consumption": "Used to work out what the detour costs."
+        }
+      }
+    }
+  },
+  "selector": {
+    "fuel": {
+      "options": {
+        "euro95": "Euro 95 (E10)",
+        "diesel": "Diesel",
+        "lpg": "LPG",
+        "sp98": "Super Plus 98"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "best_station": {
+        "name": "Best station",
+        "state_attributes": {
+          "direction": {
+            "name": "Direction",
+            "state": {
+              "to_work": "To work",
+              "to_home": "To home"
+            }
+          }
+        }
+      },
+      "price": {
+        "name": "Best station price"
+      },
+      "detour": {
+        "name": "Detour"
+      },
+      "detour_saving": {
+        "name": "Detour saving"
+      },
+      "average_saving": {
+        "name": "Saving compared with national average"
+      }
+    }
+  },
+  "exceptions": {
+    "no_route": {
+      "message": "No route found. Both places must be in the Netherlands and near a road."
+    },
+    "feed_error": {
+      "message": "Could not read the prices from Prijzen.nu: {error}"
+    }
+  }
+}

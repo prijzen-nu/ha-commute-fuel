@@ -1,0 +1,55 @@
+"""Tests for making the road file from OpenStreetMap data."""
+
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("osmium")
+
+from tools.build_network import build
+
+# A main road (1-5) with a bend (2), a station yard (10-12) between 3 and the pump,
+# a private road that would be shorter, and a loose main road nobody can reach.
+OSM = """<osm version="0.6">
+{nodes}
+<node id="50" lat="52.0041" lon="5.0201"><tag k="amenity" v="fuel"/><tag k="brand" v="TinQ"/></node>
+<way id="1"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="5"/><tag k="highway" v="secondary"/><tag k="maxspeed" v="80"/></way>
+<way id="2"><nd ref="3"/><nd ref="10"/><nd ref="11"/><tag k="highway" v="service"/></way>
+<way id="3"><nd ref="4"/><nd ref="11"/><tag k="highway" v="service"/><tag k="access" v="private"/></way>
+<way id="4"><nd ref="20"/><nd ref="21"/><tag k="highway" v="primary"/></way>
+</osm>"""
+NODES = {
+    1: (52.0, 5.0),
+    2: (52.0, 5.002),
+    3: (52.0, 5.02),
+    4: (52.0, 5.03),
+    5: (52.0, 5.06),
+    10: (52.002, 5.02),
+    11: (52.004, 5.02),
+    20: (52.1, 5.0),
+    21: (52.1, 5.01),
+}
+
+
+def test_build(tmp_path: Path) -> None:
+    """The station is reached over its own yard, and the loose road is gone."""
+    source = tmp_path / "map.osm"
+    source.write_text(
+        OSM.format(
+            nodes="\n".join(
+                f'<node id="{i}" lat="{lat}" lon="{lon}"/>'
+                for i, (lat, lon) in sorted(NODES.items())
+            )
+        )
+    )
+    stations = {"url": {"chain": "tinq", "place": [52.0035, 5.021]}}
+    network = build(source, stations, "test")
+    assert (network.stations["url"]["lat"], network.stations["url"]["lon"]) == (
+        52.0041,
+        5.0201,
+    )
+    assert max(network.lats) < 5_201_000
+    detours, metres, _ = network.commute(NODES[1], NODES[5], True)
+    assert metres == pytest.approx(4110, abs=20)
+    # 445 m in and 445 m out.
+    assert detours["url"].metres == pytest.approx(890, abs=5)

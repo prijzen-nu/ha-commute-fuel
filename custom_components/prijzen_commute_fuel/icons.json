@@ -1,0 +1,21 @@
+{
+  "entity": {
+    "sensor": {
+      "best_station": {
+        "default": "mdi:gas-station"
+      },
+      "price": {
+        "default": "mdi:currency-eur"
+      },
+      "detour": {
+        "default": "mdi:map-marker-distance"
+      },
+      "detour_saving": {
+        "default": "mdi:piggy-bank"
+      },
+      "average_saving": {
+        "default": "mdi:chart-line-variant"
+      }
+    }
+  }
+}

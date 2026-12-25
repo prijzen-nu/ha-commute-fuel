@@ -1,0 +1,116 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Je woon-werkroute",
+        "description": "Sleep de spelden naar je huis en je werk. Deze integratie houdt deze plekken in Home Assistant. Alleen een adres dat je in het zoekveld typt, gaat naar OpenStreetMap om het op te zoeken.",
+        "data": {
+          "name": "Naam",
+          "home": "Thuis",
+          "work": "Werk",
+          "return_trip": "Ook op de terugweg kijken"
+        },
+        "data_description": {
+          "return_trip": "Een tankstation kan heen een kleine omweg zijn en terug een grote, of andersom."
+        }
+      },
+      "car": {
+        "title": "Je auto",
+        "data": {
+          "fuel": "Brandstof",
+          "max_detour": "Maximale omweg",
+          "litres": "Liters per tankbeurt",
+          "consumption": "Verbruik"
+        },
+        "data_description": {
+          "max_detour": "Extra kilometers boven op je normale route.",
+          "litres": "Om te berekenen wat een tankbeurt scheelt.",
+          "consumption": "Om te berekenen wat de omweg kost."
+        }
+      },
+      "reconfigure": {
+        "title": "Je woon-werkroute",
+        "description": "Sleep de spelden naar je huis en je werk. Deze integratie houdt deze plekken in Home Assistant. Alleen een adres dat je in het zoekveld typt, gaat naar OpenStreetMap om het op te zoeken.",
+        "data": {
+          "home": "Thuis",
+          "work": "Werk",
+          "return_trip": "Ook op de terugweg kijken"
+        },
+        "data_description": {
+          "return_trip": "Een tankstation kan heen een kleine omweg zijn en terug een grote, of andersom."
+        }
+      }
+    },
+    "error": {
+      "too_close": "Thuis en werk liggen minder dan 500 meter uit elkaar. Sleep de spelden naar de juiste plekken.",
+      "no_route": "Geen route gevonden. Beide plekken moeten in Nederland liggen, in de buurt van een weg."
+    },
+    "abort": {
+      "reconfigure_successful": "De route is bijgewerkt."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Je auto",
+        "data": {
+          "fuel": "Brandstof",
+          "max_detour": "Maximale omweg",
+          "litres": "Liters per tankbeurt",
+          "consumption": "Verbruik"
+        },
+        "data_description": {
+          "max_detour": "Extra kilometers boven op je normale route.",
+          "litres": "Om te berekenen wat een tankbeurt scheelt.",
+          "consumption": "Om te berekenen wat de omweg kost."
+        }
+      }
+    }
+  },
+  "selector": {
+    "fuel": {
+      "options": {
+        "euro95": "Euro 95 (E10)",
+        "diesel": "Diesel",
+        "lpg": "LPG",
+        "sp98": "Super Plus 98"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "best_station": {
+        "name": "Beste tankstation",
+        "state_attributes": {
+          "direction": {
+            "name": "Richting",
+            "state": {
+              "to_work": "Naar het werk",
+              "to_home": "Naar huis"
+            }
+          }
+        }
+      },
+      "price": {
+        "name": "Prijs beste tankstation"
+      },
+      "detour": {
+        "name": "Omweg"
+      },
+      "detour_saving": {
+        "name": "Besparing door omweg"
+      },
+      "average_saving": {
+        "name": "Besparing ten opzichte van landelijk gemiddelde"
+      }
+    }
+  },
+  "exceptions": {
+    "no_route": {
+      "message": "Geen route gevonden. Beide plekken moeten in Nederland liggen, in de buurt van een weg."
+    },
+    "feed_error": {
+      "message": "De prijzen van Prijzen.nu konden niet worden gelezen: {error}"
+    }
+  }
+}
