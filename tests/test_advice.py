@@ -1,5 +1,6 @@
 """Tests for the ranking and the prices."""
 
+from dataclasses import replace
 from datetime import date
 
 import pytest
@@ -66,6 +67,17 @@ def test_max_detour(network: RoadNetwork, payload: dict) -> None:
     names = {o.station.name for o in _advise(network, payload, 1, 40).options}
     assert names == {"Tinq on", "Tinq back"}
     assert len(_advise(network, payload, 12, 40).options) == 4
+
+
+def test_slow_way_is_a_detour(network: RoadNetwork, payload: dict) -> None:
+    """A station that is no kilometres but many minutes extra isn't on the route."""
+    prices = parse(payload, TODAY).stations["euro95"]
+    detours, _, _ = network.commute(HOME, WORK, True)
+    for seconds, count, on_route in ((60, 1, True), (300, 1, False), (1150, 0, None)):
+        slow = {TINQ + "on": replace(detours[TINQ + "on"], seconds=seconds)}
+        options = advise(prices, slow, None, 5, 40, 6.5).options
+        assert len(options) == count
+        assert all(option.on_route is on_route for option in options)
 
 
 def test_nothing_in_reach() -> None:

@@ -33,6 +33,10 @@ UPDATE_INTERVAL = timedelta(hours=4)
 MAX_PRICE_AGE = timedelta(days=14)
 # Up to this many metres extra, a station counts as being on the route.
 ON_ROUTE_METRES = 500
+ON_ROUTE_SECONDS = 120
+# A detour may take this many seconds per kilometre you are willing to drive extra
+# (20 km/h): a way that is hardly longer but much slower is a detour as well.
+DETOUR_SECONDS_PER_KM = 180
 # Prices are read once a day and most move by about a cent in between, so a smaller
 # difference per litre is no reason to detour.
 PRICE_MARGIN = 0.01

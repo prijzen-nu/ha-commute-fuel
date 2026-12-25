@@ -17,6 +17,9 @@ OSM = """<osm version="0.6">
 <way id="2"><nd ref="3"/><nd ref="10"/><nd ref="11"/><tag k="highway" v="service"/></way>
 <way id="3"><nd ref="4"/><nd ref="11"/><tag k="highway" v="service"/><tag k="access" v="private"/></way>
 <way id="4"><nd ref="20"/><nd ref="21"/><tag k="highway" v="primary"/></way>
+<way id="5"><nd ref="4"/><nd ref="30"/><tag k="highway" v="service"/><tag k="oneway" v="-1"/></way>
+<way id="6"><nd ref="30"/><nd ref="31"/><tag k="route" v="ferry"/><tag k="motor_vehicle" v="yes"/></way>
+<way id="7"><nd ref="31"/><nd ref="32"/><tag k="highway" v="primary"/></way>
 </osm>"""
 NODES = {
     1: (52.0, 5.0),
@@ -27,6 +30,9 @@ NODES = {
     10: (52.002, 5.02),
     11: (52.004, 5.02),
     20: (52.1, 5.0),
+    30: (51.999, 5.03),
+    31: (51.99, 5.03),
+    32: (51.98, 5.03),
     21: (52.1, 5.01),
 }
 
@@ -42,13 +48,19 @@ def test_build(tmp_path: Path) -> None:
             )
         )
     )
-    stations = {"url": {"brands": ["tinq"], "place": [52.0035, 5.021]}}
+    stations = {
+        "url": {"brands": ["tinq"], "words": ["utrecht"], "place": [52.0035, 5.021]}
+    }
     network = build(source, stations, "test")
     assert (network.stations["url"]["lat"], network.stations["url"]["lon"]) == (
         52.0041,
         5.0201,
     )
     assert max(network.lats) < 5_201_000
+    # Over the water, with a quay that is mapped in one direction only.
+    _, metres, seconds = network.commute(NODES[1], NODES[32], True)
+    assert metres == pytest.approx(4310, abs=20)
+    assert seconds > 600
     detours, metres, _ = network.commute(NODES[1], NODES[5], True)
     assert metres == pytest.approx(4110, abs=20)
     # 445 m in and 445 m out.

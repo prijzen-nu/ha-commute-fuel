@@ -235,7 +235,7 @@ class RoadNetwork:
                 # The fastest way past a station can be slower but shorter.
                 metres = max(0, there[node][1] + onward[node][1] - direct[1])
                 known = detours.get(station)
-                if known is None or (metres, seconds) < (known.metres, known.seconds):
+                if known is None or (seconds, metres) < (known.seconds, known.metres):
                     detours[station] = Detour(
                         round(metres),
                         max(0, round(seconds)),

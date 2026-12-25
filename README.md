@@ -66,7 +66,7 @@ commute.
 ## How the detour is calculated
 
 The integration compares the fastest route from home to work with the fastest route that
-passes the station, and does the same for the way back. It uses roads down to the
+passes the station, and does the same for the way back. Car ferries are included. It uses roads down to the
 Dutch *tertiary* class plus each station's own access roads. It does not know about
 traffic, roadworks or forbidden turns, so your navigation can show a slightly different
 distance.

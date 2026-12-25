@@ -63,9 +63,16 @@ SMALL_SPEEDS = {
 SPEEDS = MAIN_SPEEDS | SMALL_SPEEDS
 # Traffic lights, junctions and corners keep people under the limit off the motorway.
 FLOW = 0.8
+CITY_FLOW = 0.65
 CLOSED = {"no", "private", "agricultural", "forestry", "delivery"}
 # A fuel station in OpenStreetMap this close to the postcode is the one we look for.
 MATCH_METRES = 500
+# Without an exact postcode: a pump of the chain may be this far from its neighbours.
+ROUGH_METRES = 2500
+# Car ferries: their speed, and the wait before one leaves in seconds.
+FERRY_SPEED = 12 / 3.6
+FERRY_WAIT = 300
+QUAY_SPEED = 30 / 3.6
 # Small roads this close to a station are read.
 LOCAL_METRES = 1500
 # Pieces of road are joined up to this length, so there is always a node near home.
@@ -74,12 +81,25 @@ MAX_PIECE = 500
 type Place = tuple[float, float]
 # To node, metres, seconds.
 type Graph = dict[int, dict[int, tuple[float, float]]]
+type Ferry = list[tuple[int, Place]]
 
 
 def get_json(url: str) -> Any:
     """Read JSON from a URL."""
     with urlopen(Request(url, headers=HEADERS), timeout=60) as response:
         return json.load(response)
+
+
+def find_postcode(postcode: str) -> list[float] | None:
+    """Return the location of a postcode, or of one that starts with these digits."""
+    query = {"q": postcode, "fq": "type:postcode", "rows": 1}
+    query["fl"] = "centroide_ll,postcode"
+    docs = get_json(f"{PDOK_URL}?{urlencode(query)}")["response"]["docs"]
+    time.sleep(0.1)
+    if not docs or not docs[0].get("postcode", "").startswith(postcode):
+        return None
+    lon, lat = re.findall(r"[\d.]+", docs[0]["centroide_ll"])
+    return [float(lat), float(lon)]
 
 
 def read_stations(cache: Path) -> dict[str, dict[str, Any]]:
@@ -102,20 +122,19 @@ def read_stations(cache: Path) -> dict[str, dict[str, Any]]:
                     if item["providerId"] == "haan"
                     else {item["providerId"]}
                 ),
+                "words": (item["station"] or "").lower().split(),
                 "postcode": item["postcode"].replace(" ", "").upper(),
             }
     for station in stations.values():
         postcode = station["postcode"]
-        if postcode not in known:
-            query = {"q": postcode, "fq": "type:postcode", "rows": 1}
-            query["fl"] = "centroide_ll,postcode"
-            docs = get_json(f"{PDOK_URL}?{urlencode(query)}")["response"]["docs"]
-            time.sleep(0.1)
-            found = docs and docs[0].get("postcode") == postcode
-            point = re.findall(r"[\d.]+", docs[0]["centroide_ll"]) if found else None
-            known[postcode] = [float(point[1]), float(point[0])] if point else None
-            cache.write_text(json.dumps(known))
-        station["place"] = known[postcode]
+        for query in (postcode, postcode[:4]):
+            if query not in known:
+                known[query] = find_postcode(query)
+                cache.write_text(json.dumps(known))
+            station["place"] = known[query]
+            station["rough"] = query != postcode
+            if station["place"]:
+                break
     missing = [url for url, station in stations.items() if not station["place"]]
     for url in missing:
         print("no location for", url, stations.pop(url)["postcode"])
@@ -129,7 +148,7 @@ def speed(tags: Any, highway: str) -> float:
     if limit:
         kmh = min(int(limit[0]), 100)
     if not highway.startswith("motorway") or highway.endswith("_link"):
-        kmh *= FLOW
+        kmh *= CITY_FLOW if kmh <= 50 else FLOW
     return max(kmh, 5) / 3.6
 
 
@@ -172,45 +191,59 @@ class LocalArea:
         return any(distance(lat, lon, *place) < LOCAL_METRES for place in cell)
 
 
+def read_pumps(source: Path) -> tuple[list[tuple[Place, str]], list[Ferry]]:
+    """Return the fuel stations with their names, and the car ferries."""
+    import osmium
+
+    pumps: list[tuple[Place, str]] = []
+    ferries: list[Ferry] = []
+    wanted = osmium.filter.TagFilter(("amenity", "fuel"), ("route", "ferry"))
+    for thing in osmium.FileProcessor(str(source)).with_locations().with_filter(wanted):
+        tags = thing.tags
+        if thing.is_node():
+            nodes = [(thing.id, (thing.lat, thing.lon))]
+        elif thing.is_way():
+            nodes = road_nodes(thing)
+        else:
+            continue
+        if tags.get("amenity") == "fuel" and nodes:
+            label = " ".join(tags.get(key, "") for key in ("brand", "name", "operator"))
+            middle = (
+                sum(place[0] for _, place in nodes) / len(nodes),
+                sum(place[1] for _, place in nodes) / len(nodes),
+            )
+            pumps.append((middle, label.lower()))
+        elif tags.get("motorcar", tags.get("motor_vehicle")) == "yes" and nodes:
+            ferries.append(nodes)
+    return pumps, ferries
+
+
+def road_nodes(way: Any) -> Ferry:
+    """Return a way's nodes with their places."""
+    return [
+        (n.ref, (n.location.lat, n.location.lon))
+        for n in way.nodes
+        if n.location.valid()
+    ]
+
+
 def read_roads(
     source: Path, area: LocalArea
-) -> tuple[Graph, Graph, dict[int, Place], set[int], list[tuple[Place, str]]]:
-    """Return main roads, small roads, node places, off-motorway nodes and pumps."""
+) -> tuple[Graph, Graph, dict[int, Place], set[int]]:
+    """Return main roads, small roads, node places and off-motorway nodes."""
     import osmium
 
     main: Graph = defaultdict(dict)
     small: Graph = defaultdict(dict)
     places: dict[int, Place] = {}
     quiet: set[int] = set()
-    pumps: list[tuple[Place, str]] = []
-
-    processor = (
-        osmium.FileProcessor(str(source))
-        .with_locations()
-        .with_filter(osmium.filter.KeyFilter("highway", "amenity"))
-    )
-    for thing in processor:
-        tags = thing.tags
-        if tags.get("amenity") == "fuel":
-            label = " ".join(tags.get(key, "") for key in ("brand", "name", "operator"))
-            if thing.is_node():
-                pumps.append(((thing.lat, thing.lon), label.lower()))
-            elif thing.is_way():
-                points = [n.location for n in thing.nodes if n.location.valid()]
-                if points:
-                    middle = (
-                        sum(p.lat for p in points) / len(points),
-                        sum(p.lon for p in points) / len(points),
-                    )
-                    pumps.append((middle, label.lower()))
-        highway = tags.get("highway")
-        if not thing.is_way() or highway not in SPEEDS or closed(tags):
+    wanted = osmium.filter.TagFilter(*(("highway", kind) for kind in SPEEDS))
+    for way in osmium.FileProcessor(str(source)).with_locations().with_filter(wanted):
+        tags = way.tags
+        if not way.is_way() or closed(tags):
             continue
-        nodes = [
-            (n.ref, (n.location.lat, n.location.lon))
-            for n in thing.nodes
-            if n.location.valid()
-        ]
+        highway = tags["highway"]
+        nodes = road_nodes(way)
         is_main = highway in MAIN_SPEEDS
         if not is_main and not any(area.near(*place) for _, place in nodes):
             continue
@@ -227,7 +260,7 @@ def read_roads(
                 graph[b][a] = min(graph[b].get(a, step), step, key=lambda s: s[1])
         if not highway.startswith(("motorway", "trunk")):
             quiet.update(node for node, _ in nodes)
-    return main, small, places, quiet, pumps
+    return main, small, places, quiet
 
 
 def reversed_graph(graph: Graph) -> Graph:
@@ -300,14 +333,71 @@ def locate(
 ) -> tuple[Place, bool]:
     """Return a station's place: the pump on the map, or else its postcode."""
     place = station["place"]
-    near = [
-        (distance(*place, *pump), pump)
-        for pump, label in pumps
-        if any(brand in label for brand in station["brands"])
-    ]
-    if near and min(near)[0] <= MATCH_METRES:
-        return min(near)[1], True
+    reach = ROUGH_METRES if station.get("rough") else MATCH_METRES
+    near = []
+    for pump, label in pumps:
+        metres = distance(*place, *pump)
+        if metres <= reach and any(brand in label for brand in station["brands"]):
+            # Two pumps can share a postcode, on either side of a motorway.
+            same = sum(word in label for word in set(station["words"]))
+            near.append((-same, metres, pump))
+    if near:
+        return min(near)[2], True
     return tuple(place), False
+
+
+def connect(
+    node: int, small: Graph, small_back: Graph, main: set[int]
+) -> list[tuple[int, int, tuple[float, float]]] | None:
+    """Return the edges from a place to the main roads and back; None without both."""
+    away = paths_to_main(node, small, main)
+    towards = paths_to_main(node, small_back, main)
+    if not away or not towards:
+        return None
+    return [edge for path in away for edge in path] + [
+        (a, b, step) for path in towards for b, a, step in path
+    ]
+
+
+def add_ferries(
+    ferries: list[Ferry], main: Graph, small: Graph, places: dict[int, Place]
+) -> None:
+    """Put the car ferries, and the roads to their quays, among the main roads."""
+    small_back = reversed_graph(small)
+    roads = set(main)
+    for ferry in ferries:
+        steps = [
+            (a, b, distance(*place_a, *place_b))
+            for (a, place_a), (b, place_b) in itertools.pairwise(ferry)
+        ]
+        total = sum(metres for _, _, metres in steps)
+        if not total:
+            continue
+        pace = total / (total / FERRY_SPEED + FERRY_WAIT)
+        places.update(ferry)
+        for a, b, metres in steps:
+            main[a][b] = main[b][a] = (metres, metres / pace)
+        for node in (ferry[0][0], ferry[-1][0]):
+            away = paths_to_main(node, small, roads)
+            towards = paths_to_main(node, small_back, roads)
+            # The lanes to a boat aren't always on the map in both directions: then
+            # the main roads around the quay lead straight to it.
+            if not away or not towards:
+                around = sorted(
+                    (distance(*places[node], *places[road]), road)
+                    for road in roads
+                    if abs(places[node][0] - places[road][0]) < 0.02
+                )[:200]
+                for metres, road in around:
+                    step = (metres * 1.3, metres * 1.3 / QUAY_SPEED)
+                    if metres <= LOCAL_METRES and not away:
+                        main[node][road] = step
+                    if metres <= LOCAL_METRES and not towards:
+                        main[road][node] = step
+            for a, b, step in itertools.chain.from_iterable(away):
+                main[a][b] = step
+            for b, a, step in itertools.chain.from_iterable(towards):
+                main[a][b] = step
 
 
 def join_pieces(graph: Graph, keep: set[int]) -> Graph:
@@ -349,14 +439,31 @@ def join_pieces(graph: Graph, keep: set[int]) -> Graph:
 
 def build(source: Path, stations: dict[str, dict[str, Any]], day: str) -> RoadNetwork:
     """Make the network from an extract and the stations."""
-    area = LocalArea(station["place"] for station in stations.values())
-    main, small, places, quiet, pumps = read_roads(source, area)
+    pumps, ferries = read_pumps(source)
+    exact = 0
+    for url, station in list(stations.items()):
+        station["place"], matched = locate(station, pumps)
+        exact += matched
+        if station.get("rough") and not matched:
+            print("no location for", url)
+            del stations[url]
+    area = LocalArea(
+        [station["place"] for station in stations.values()]
+        + [ferry[end][1] for ferry in ferries for end in (0, -1)]
+    )
+    main, small, places, quiet = read_roads(source, area)
     print(f"{len(main)} main road nodes, {len(small)} small road nodes near stations")
 
+    add_ferries(ferries, main, small, places)
     connected = largest_component(main)
     graph: Graph = defaultdict(dict)
     for a in connected:
         graph[a] = {b: step for b, step in main[a].items() if b in connected}
+    # What is left, such as the slip roads of a motorway services, leads to stations.
+    for a, edges in main.items():
+        for b, step in edges.items():
+            if a not in connected or b not in connected:
+                small[a][b] = step
     small_back = reversed_graph(small)
 
     # Every node with a small road, by cell, to find the one at the pump.
@@ -366,10 +473,8 @@ def build(source: Path, stations: dict[str, dict[str, Any]], day: str) -> RoadNe
         cells[int(lat * 200), int(lon * 120)].append(node)
 
     info: dict[str, dict[str, Any]] = {}
-    exact = 0
     for url, station in stations.items():
-        place, matched = locate(station, pumps)
-        exact += matched
+        place = station["place"]
         y, x = int(place[0] * 200), int(place[1] * 120)
         near = sorted(
             (distance(*place, *places[node]), node)
@@ -381,19 +486,14 @@ def build(source: Path, stations: dict[str, dict[str, Any]], day: str) -> RoadNe
         for metres, node in near[:40]:
             if metres > 400:
                 continue
-            away = paths_to_main(node, small, connected)
-            towards = paths_to_main(node, small_back, connected)
-            if away and towards:
+            edges = connect(node, small, small_back, connected)
+            if edges is not None:
                 break
         else:
             print("not connected:", url)
             continue
-        for path in away:
-            for a, b, step in path:
-                graph[a][b] = step
-        for path in towards:
-            for b, a, step in path:
-                graph[a][b] = step
+        for a, b, step in edges:
+            graph[a][b] = step
         info[url] = {
             "osm": node,
             "lat": round(place[0], 5),
@@ -408,20 +508,20 @@ def build(source: Path, stations: dict[str, dict[str, Any]], day: str) -> RoadNe
         key=lambda n: (int(places[n][0] * 50), places[n][1], n),
     )
     index = {node: i for i, node in enumerate(nodes)}
-    edges: tuple[array, ...] = tuple(array("i") for _ in range(4))
+    columns = tuple(array("i") for _ in range(4))
     for a in nodes:
         for b, (metres, seconds) in graph.get(a, {}).items():
             row = (index[a], index[b], round(metres), max(1, round(seconds * 10)))
-            for column, value in zip(edges, row, strict=True):
+            for column, value in zip(columns, row, strict=True):
                 column.append(value)
     for station in info.values():
         station["node"] = index[station.pop("osm")]
-    print(f"{len(nodes)} nodes and {len(edges[0])} edges")
+    print(f"{len(nodes)} nodes and {len(columns[0])} edges")
     return RoadNetwork(
         array("i", [round(places[n][0] * 1e5) for n in nodes]),
         array("i", [round(places[n][1] * 1e5) for n in nodes]),
         array("i", [int(n in quiet) for n in nodes]),
-        edges,
+        columns,
         {
             "version": day,
             "source": "© OpenStreetMap contributors, ODbL 1.0",

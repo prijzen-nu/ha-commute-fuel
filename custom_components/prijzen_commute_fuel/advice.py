@@ -3,7 +3,12 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from .const import ON_ROUTE_METRES, PRICE_MARGIN
+from .const import (
+    DETOUR_SECONDS_PER_KM,
+    ON_ROUTE_METRES,
+    ON_ROUTE_SECONDS,
+    PRICE_MARGIN,
+)
 from .feed import StationPrice
 from .network import Detour
 
@@ -20,7 +25,10 @@ class Option:
     @property
     def on_route(self) -> bool:
         """Whether the station is as good as on the route."""
-        return self.detour.metres <= ON_ROUTE_METRES
+        return (
+            self.detour.metres <= ON_ROUTE_METRES
+            and self.detour.seconds <= ON_ROUTE_SECONDS
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,7 +59,11 @@ def advise(
     options = []
     for station_id, detour in detours.items():
         price = prices.get(station_id)
-        if price is None or detour.metres > max_detour_km * 1000:
+        if (
+            price is None
+            or detour.metres > max_detour_km * 1000
+            or detour.seconds > max_detour_km * DETOUR_SECONDS_PER_KM
+        ):
             continue
         burnt = detour.metres / 1000 * consumption / 100
         options.append(Option(price, detour, (litres + burnt) * price.price))
