@@ -23,12 +23,16 @@
         "data": {
           "fuel": "Fuel",
           "max_detour": "Maximum detour",
+          "max_minutes": "Maximum extra time",
+          "min_saving": "Minimum saving",
           "litres": "Litres per fill-up",
           "consumption": "Fuel consumption"
         },
         "data_description": {
           "fuel": "Only about 1 in 7 of the stations sells LPG, so allow a larger detour for it.",
           "max_detour": "Extra kilometres on top of your normal route.",
+          "max_minutes": "Extra driving time on top of your normal route. If no station is within it, you see the one that takes the least extra time.",
+          "min_saving": "A detour is only advised when it saves at least this much on a fill-up, after the extra fuel. Otherwise you see the station that is least out of the way.",
           "litres": "Used to work out what a stop saves.",
           "consumption": "Used to work out what the detour costs. A car on LPG uses about 20% more than on petrol."
         }
@@ -67,12 +71,16 @@
         "data": {
           "fuel": "Fuel",
           "max_detour": "Maximum detour",
+          "max_minutes": "Maximum extra time",
+          "min_saving": "Minimum saving",
           "litres": "Litres per fill-up",
           "consumption": "Fuel consumption"
         },
         "data_description": {
           "fuel": "Only about 1 in 7 of the stations sells LPG, so allow a larger detour for it.",
           "max_detour": "Extra kilometres on top of your normal route.",
+          "max_minutes": "Extra driving time on top of your normal route. If no station is within it, you see the one that takes the least extra time.",
+          "min_saving": "A detour is only advised when it saves at least this much on a fill-up, after the extra fuel. Otherwise you see the station that is least out of the way.",
           "litres": "Used to work out what a stop saves.",
           "consumption": "Used to work out what the detour costs. A car on LPG uses about 20% more than on petrol."
         }

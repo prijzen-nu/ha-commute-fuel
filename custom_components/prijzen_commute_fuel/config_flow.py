@@ -31,12 +31,16 @@ from .const import (
     CONF_HOME_ADDRESS,
     CONF_LITRES,
     CONF_MAX_DETOUR,
+    CONF_MAX_MINUTES,
+    CONF_MIN_SAVING,
     CONF_RETURN_TRIP,
     CONF_WORK,
     CONF_WORK_ADDRESS,
     DEFAULT_CONSUMPTION,
     DEFAULT_LITRES,
     DEFAULT_MAX_DETOUR,
+    DEFAULT_MAX_MINUTES,
+    DEFAULT_MIN_SAVING,
     DOMAIN,
     FUELS,
     ROADS_FILE,
@@ -70,6 +74,12 @@ CAR_SCHEMA = probatio.Schema(
         ),
         probatio.Required(CONF_MAX_DETOUR, default=DEFAULT_MAX_DETOUR): _number(
             0.5, 20, 0.5, "km"
+        ),
+        probatio.Required(CONF_MAX_MINUTES, default=DEFAULT_MAX_MINUTES): _number(
+            1, 60, 1, "min"
+        ),
+        probatio.Required(CONF_MIN_SAVING, default=DEFAULT_MIN_SAVING): _number(
+            0, 25, 0.5, "€"
         ),
         probatio.Required(CONF_LITRES, default=DEFAULT_LITRES): _number(5, 120, 1, "L"),
         probatio.Required(CONF_CONSUMPTION, default=DEFAULT_CONSUMPTION): _number(

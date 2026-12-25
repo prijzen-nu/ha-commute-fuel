@@ -18,15 +18,19 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
-from .advice import Advice, advise, needed_detour
+from .advice import Advice, advise
 from .const import (
     CONF_CONSUMPTION,
     CONF_FUEL,
     CONF_HOME,
     CONF_LITRES,
     CONF_MAX_DETOUR,
+    CONF_MAX_MINUTES,
+    CONF_MIN_SAVING,
     CONF_RETURN_TRIP,
     CONF_WORK,
+    DEFAULT_MAX_MINUTES,
+    DEFAULT_MIN_SAVING,
     DOMAIN,
     FUEL_NAMES,
     ROADS_FILE,
@@ -127,9 +131,12 @@ class CommuteCoordinator(DataUpdateCoordinator[Advice]):
             prices.stations.get(fuel, {}),
             self.detours,
             prices.national_average.get(fuel),
-            self.settings[CONF_MAX_DETOUR],
-            self.settings[CONF_LITRES],
-            self.settings[CONF_CONSUMPTION],
+            max_detour_km=self.settings[CONF_MAX_DETOUR],
+            # Commutes from before version 0.2 don't have these two.
+            max_minutes=self.settings.get(CONF_MAX_MINUTES, DEFAULT_MAX_MINUTES),
+            min_saving=self.settings.get(CONF_MIN_SAVING, DEFAULT_MIN_SAVING),
+            litres=self.settings[CONF_LITRES],
+            consumption=self.settings[CONF_CONSUMPTION],
         )
         self._explain(advice)
         return advice
@@ -157,7 +164,7 @@ class CommuteCoordinator(DataUpdateCoordinator[Advice]):
         if advice.nearest:
             station, detour = advice.nearest
             placeholders["station"] = station.name
-            placeholders["needed"] = f"{math.ceil(needed_detour(detour) * 2) / 2:g}"
+            placeholders["needed"] = f"{math.ceil(detour.metres / 500) / 2:g}"
         ir.async_create_issue(
             self.hass,
             DOMAIN,

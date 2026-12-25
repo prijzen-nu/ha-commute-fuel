@@ -31,7 +31,9 @@ def _place(place: tuple[float, float]) -> dict[str, float]:
 
 
 ROUTE = {"home": _place(HOME), "work": _place(WORK), "return_trip": True}
-CAR = {"fuel": "euro95", "max_detour": 5.0, "litres": 40.0, "consumption": 6.5}
+# As saved by a version before 0.2, without a maximum time and a minimum saving.
+OLD_CAR = {"fuel": "euro95", "max_detour": 5.0, "litres": 40.0, "consumption": 6.5}
+CAR = {**OLD_CAR, "max_minutes": 5.0, "min_saving": 1.0}
 
 
 @pytest.fixture
@@ -43,7 +45,7 @@ async def entry(
 ) -> MockConfigEntry:
     """Set up a commute."""
     aioclient_mock.get(FEED_URL, json=payload)
-    entry = MockConfigEntry(domain=DOMAIN, title="Commute", data=ROUTE, options=CAR)
+    entry = MockConfigEntry(domain=DOMAIN, title="Commute", data=ROUTE, options=OLD_CAR)
     entry.add_to_hass(hass)
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()

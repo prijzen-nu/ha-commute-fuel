@@ -14,16 +14,25 @@ from .conftest import HOME, TINQ, WORK, item
 TODAY = date(2026, 12, 25)
 
 
-def _advise(network: RoadNetwork, payload: dict, km: float, litres: float) -> Advice:
+def _advise(
+    network: RoadNetwork,
+    payload: dict,
+    km: float,
+    litres: float,
+    minutes: float = 60,
+    saving: float = 0,
+) -> Advice:
     prices = parse(payload, TODAY)
     detours, _, _ = network.commute(HOME, WORK, True)
     return advise(
         prices.stations["euro95"],
         detours,
         prices.national_average["euro95"],
-        km,
-        litres,
-        6.5,
+        max_detour_km=km,
+        max_minutes=minutes,
+        min_saving=saving,
+        litres=litres,
+        consumption=6.5,
     )
 
 
@@ -67,15 +76,44 @@ def test_max_detour(network: RoadNetwork, payload: dict) -> None:
     assert len(_advise(network, payload, 12, 40).options) == 4
 
 
-def test_slow_way_is_a_detour(network: RoadNetwork, payload: dict) -> None:
-    """A station that is no kilometres but many minutes extra isn't on the route."""
+def test_minimum_saving(network: RoadNetwork, payload: dict) -> None:
+    """A detour that saves too little isn't advised, but stays an alternative."""
+    saving = _advise(network, payload, 5, 40).saving_detour
+    assert saving
+    for minimum, name in ((saving, "Tinq near"), (saving + 0.01, "Tinq back")):
+        advice = _advise(network, payload, 5, 40, saving=minimum)
+        assert advice.best
+        assert advice.best.station.name == name
+        assert len(advice.options) == 3
+    assert advice.saving_detour == 0
+
+
+def test_maximum_time(network: RoadNetwork, payload: dict) -> None:
+    """Stations that take too long are left out, unless all of them do."""
     prices = parse(payload, TODAY).stations["euro95"]
     detours, _, _ = network.commute(HOME, WORK, True)
-    for seconds, count, on_route in ((60, 1, True), (300, 1, False), (1150, 0, None)):
-        slow = {TINQ + "on": replace(detours[TINQ + "on"], seconds=seconds)}
-        options = advise(prices, slow, None, 5, 40, 6.5).options
-        assert len(options) == count
-        assert all(option.on_route is on_route for option in options)
+    slow = {
+        TINQ + "near": replace(detours[TINQ + "near"], seconds=301),
+        TINQ + "on": replace(detours[TINQ + "on"], seconds=299),
+    }
+
+    def names(minutes: float) -> list[str]:
+        advice = advise(
+            prices,
+            slow,
+            None,
+            max_detour_km=5,
+            max_minutes=minutes,
+            min_saving=1,
+            litres=40,
+            consumption=6.5,
+        )
+        return [option.station.name for option in advice.options]
+
+    assert names(6) == ["Tinq near", "Tinq on"]
+    assert names(5) == ["Tinq on"]
+    # Then the least extra time wins, also from a lower price.
+    assert names(2) == ["Tinq on", "Tinq near"]
 
 
 def test_nothing_on_the_route(network: RoadNetwork, payload: dict) -> None:
@@ -98,7 +136,16 @@ def test_nothing_on_the_route(network: RoadNetwork, payload: dict) -> None:
 
 def test_nothing_in_reach(network: RoadNetwork, payload: dict) -> None:
     """No stations is an answer too, and the closest one is known."""
-    advice = advise({}, {}, 2.0, 5, 40, 6)
+    advice = advise(
+        {},
+        {},
+        2.0,
+        max_detour_km=5,
+        max_minutes=5,
+        min_saving=1,
+        litres=40,
+        consumption=6,
+    )
     assert advice.best is None
     assert advice.nearest is None
     payload["items"] = [

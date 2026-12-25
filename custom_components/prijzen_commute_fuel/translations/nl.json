@@ -23,12 +23,16 @@
         "data": {
           "fuel": "Brandstof",
           "max_detour": "Maximale omweg",
+          "max_minutes": "Maximale extra tijd",
+          "min_saving": "Minimale besparing",
           "litres": "Liters per tankbeurt",
           "consumption": "Verbruik"
         },
         "data_description": {
           "fuel": "Maar ongeveer 1 op de 7 tankstations verkoopt lpg. Sta daarvoor een grotere omweg toe.",
           "max_detour": "Extra kilometers boven op je normale route.",
+          "max_minutes": "Extra rijtijd boven op je normale route. Is er geen tankstation binnen die tijd, dan zie je het tankstation dat de minste extra tijd kost.",
+          "min_saving": "Een omweg wordt alleen aangeraden als die minstens zoveel scheelt op een tankbeurt, na aftrek van de extra brandstof. Anders zie je het tankstation dat het minst om is.",
           "litres": "Om te berekenen wat een tankbeurt scheelt.",
           "consumption": "Om te berekenen wat de omweg kost. Op lpg verbruikt een auto ongeveer 20% meer dan op benzine."
         }
@@ -67,12 +71,16 @@
         "data": {
           "fuel": "Brandstof",
           "max_detour": "Maximale omweg",
+          "max_minutes": "Maximale extra tijd",
+          "min_saving": "Minimale besparing",
           "litres": "Liters per tankbeurt",
           "consumption": "Verbruik"
         },
         "data_description": {
           "fuel": "Maar ongeveer 1 op de 7 tankstations verkoopt lpg. Sta daarvoor een grotere omweg toe.",
           "max_detour": "Extra kilometers boven op je normale route.",
+          "max_minutes": "Extra rijtijd boven op je normale route. Is er geen tankstation binnen die tijd, dan zie je het tankstation dat de minste extra tijd kost.",
+          "min_saving": "Een omweg wordt alleen aangeraden als die minstens zoveel scheelt op een tankbeurt, na aftrek van de extra brandstof. Anders zie je het tankstation dat het minst om is.",
           "litres": "Om te berekenen wat een tankbeurt scheelt.",
           "consumption": "Om te berekenen wat de omweg kost. Op lpg verbruikt een auto ongeveer 20% meer dan op benzine."
         }

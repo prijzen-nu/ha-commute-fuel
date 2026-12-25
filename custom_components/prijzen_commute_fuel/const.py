@@ -11,6 +11,8 @@ CONF_HOME_ADDRESS = "home_address"
 CONF_WORK_ADDRESS = "work_address"
 CONF_FUEL = "fuel"
 CONF_MAX_DETOUR = "max_detour"
+CONF_MAX_MINUTES = "max_minutes"
+CONF_MIN_SAVING = "min_saving"
 CONF_LITRES = "litres"
 CONF_CONSUMPTION = "consumption"
 CONF_RETURN_TRIP = "return_trip"
@@ -24,6 +26,8 @@ FUEL_NAMES = {
 }
 
 DEFAULT_MAX_DETOUR = 5.0
+DEFAULT_MAX_MINUTES = 5
+DEFAULT_MIN_SAVING = 1.0
 DEFAULT_LITRES = 40
 DEFAULT_CONSUMPTION = 6.5
 
@@ -48,9 +52,6 @@ MAX_PRICE_AGE = timedelta(days=14)
 # Up to this many metres extra, a station counts as being on the route.
 ON_ROUTE_METRES = 500
 ON_ROUTE_SECONDS = 120
-# A detour may take this many seconds per kilometre you are willing to drive extra
-# (20 km/h): a way that is hardly longer but much slower is a detour as well.
-DETOUR_SECONDS_PER_KM = 180
 # Most prices move by about a cent from day to day, so a smaller difference per litre is
 # no reason to detour.
 PRICE_MARGIN = 0.01

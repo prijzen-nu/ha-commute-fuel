@@ -23,10 +23,14 @@ Each commute is a device with five sensors:
 | Best station | The station where a fill-up costs least, counting the fuel for the detour. Its attributes hold the place, price date, direction (to work or to home), coordinates for a map card, a link, and up to four alternatives. |
 | Best station price | Its price per litre |
 | Detour | The extra kilometres |
-| Detour saving | What it saves on one fill-up compared with the cheapest station on your route (at most 500 m extra). When there is none, it compares with the station that has the smallest detour. Its attributes name that station. |
+| Detour saving | What it saves on one fill-up compared with the cheapest station on your route (at most 500 m extra). When there is none, it compares with the station that is least out of the way. Its attributes name that station. |
 | Saving compared with national average | The same, compared with the average pump price from Statistics Netherlands (CBS) |
 
 Both savings already have the fuel burnt on the detour taken off.
+
+You choose how far a detour may go (5 km), how long it may take (5 minutes) and what it has
+to save on a fill-up (€1). A cheaper station that doesn't meet all three isn't advised; then
+you see the station that is least out of the way.
 
 ## Which stations
 
@@ -129,6 +133,9 @@ en je ziet welk tankstation de beste keuze is en wat de omweg oplevert.
   stations van bp, Esso en Shell), SuperTank en Fuel Up, samen ruim 1100. De meeste andere ketens
   publiceren geen prijs per station. De prijzen worden een paar keer per dag gelezen; de prijs
   aan de pomp geldt.
+- **Alleen een omweg die loont:** je kiest hoe ver (5 km) en hoe lang (5 minuten) je wilt
+  omrijden en wat dat minstens moet schelen (€ 1). Anders zie je het tankstation dat het minst
+  om is.
 - **LPG:** ongeveer 1 op de 7 tankstations verkoopt het, dus sta een grotere omweg toe. Is er
   niets binnen je maximale omweg, dan noemt een melding bij Reparaties het dichtstbijzijnde.
 
